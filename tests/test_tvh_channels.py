@@ -247,8 +247,9 @@ class CheckTest(ToolTestCase):
         self.assertIn("WARNING channel 2 ZDF: 2 services (ZDF HD, DFB.TV FREE)", out)
         self.assertIn("WARNING channel 3 BR Fernsehen Süd: no logo", out)
         self.assertNotIn("Alter Kanal", out)  # disabled channels without a service are fine
-        self.assertIn("INFO    2 programme(s) exist as several services with the same key, "
-                      "usually duplicate muxes of one transponder (e.g. KiKA HD, ZDF HD)", out)
+        self.assertIn("INFO    2 programme(s) exist as several services with the same key "
+                      "(1 used by channels), usually duplicate muxes of one transponder "
+                      "(e.g. ZDF HD, KiKA HD)", out)
 
     def test_list_findings(self) -> None:
         path = self.export()

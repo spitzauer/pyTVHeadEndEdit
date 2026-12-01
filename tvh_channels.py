@@ -566,9 +566,16 @@ def check(state: ServerState, rows: list[Row] | None = None, list_mtime: float |
             add("warning", f"service {key} is mapped to {len(channels)} channels: {', '.join(c.name for c in channels)}")
     duplicates = [services for services in state.services_by_key().values() if len(services) > 1]
     if duplicates:
-        examples = ", ".join(sorted({services[0].name for services in duplicates})[:5])
-        add("info", f"{len(duplicates)} programme(s) exist as several services with the same key, "
-                    f"usually duplicate muxes of one transponder (e.g. {examples})")
+        mapped = state.mapped_service_uuids()
+        used = [d for d in duplicates if any(s.uuid in mapped for s in d)]
+        examples: list[str] = []
+        for services in used + sorted(duplicates, key=lambda d: d[0].name.lower()):
+            name = services[0].name
+            if any(ch.isalpha() for ch in name) and name not in examples:
+                examples.append(name)
+        add("info", f"{len(duplicates)} programme(s) exist as several services with the same key "
+                    f"({len(used)} used by channels), usually duplicate muxes of one transponder "
+                    f"(e.g. {', '.join(examples[:5])})")
     tag_names: dict[str, int] = {}
     for t in state.tags.values():
         tag_names[t.name] = tag_names.get(t.name, 0) + 1
@@ -857,7 +864,8 @@ def cmd_export(args: argparse.Namespace, cfg: Config, api: Api) -> int:
         try:
             notes = {r.key: r.note for r in read_csv(target) if r.key is not None and r.note}
         except ToolError as err:
-            log.warning("cannot take over the notes from the previous list: %s", err)
+            log.warning("notes not taken over, the previous list cannot be read (%s)",
+                        str(err).splitlines()[0])
             notes = {}
         for r in rows:
             if r.key in notes:
