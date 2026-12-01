@@ -1,0 +1,41 @@
+{
+  "mpegts/network/grid": [
+    {"uuid": "net-s192", "networkname": "DVB-S Netzwerk", "orbital_pos": "19.2E"}
+  ],
+  "mpegts/mux/grid": [
+    {"uuid": "mux-11493", "network_uuid": "net-s192", "delsys": "DVB-S2", "orbital": "19.2E", "frequency": 11493750, "polarisation": "H", "onid": 1, "tsid": 1019},
+    {"uuid": "mux-11361", "network_uuid": "net-s192", "delsys": "DVB-S2", "orbital": "19.2E", "frequency": 11361750, "polarisation": "H", "onid": 1, "tsid": 1011},
+    {"uuid": "mux-11582", "network_uuid": "net-s192", "delsys": "DVB-S2", "orbital": "19.2E", "frequency": 11582250, "polarisation": "H", "onid": 1, "tsid": 1025},
+    {"uuid": "mux-12187", "network_uuid": "net-s192", "delsys": "DVB-S", "orbital": "19.2E", "frequency": 12187500, "polarisation": "H", "onid": 1, "tsid": 1089},
+    {"uuid": "mux-12265", "network_uuid": "net-s192", "delsys": "DVB-S", "orbital": "19.2E", "frequency": 12265500, "polarisation": "H", "onid": 1, "tsid": 1093},
+    {"uuid": "mux-10773", "network_uuid": "net-s192", "delsys": "DVB-S2", "orbital": "19.2E", "frequency": 10773250, "polarisation": "H", "onid": 1, "tsid": 1057}
+  ],
+  "mpegts/service/grid": [
+    {"uuid": "svc-erste", "multiplex_uuid": "mux-11493", "sid": 10301, "svcname": "Das Erste HD", "provider": "ARD", "dvb_servicetype": 25, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-zdf", "multiplex_uuid": "mux-11361", "sid": 11110, "svcname": "ZDF HD", "provider": "ZDFvision", "dvb_servicetype": 25, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-dfbtv", "multiplex_uuid": "mux-11361", "sid": 11170, "svcname": "DFB.TV FREE", "provider": "ZDFvision", "dvb_servicetype": 1, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-br", "multiplex_uuid": "mux-11582", "sid": 10325, "svcname": "BR Fernsehen Süd HD", "provider": "ARD", "dvb_servicetype": 25, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-rtl", "multiplex_uuid": "mux-12187", "sid": 12003, "svcname": "RTL Television", "provider": "RTL Deutschland", "dvb_servicetype": 1, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-rtl2", "multiplex_uuid": "mux-12187", "sid": 12020, "svcname": "RTLZWEI", "provider": "RTL Deutschland", "dvb_servicetype": 1, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-france24", "multiplex_uuid": "mux-12265", "sid": 7240, "svcname": "France 24", "provider": "GlobeCast", "dvb_servicetype": 1, "enabled": false, "created": 1700000000},
+    {"uuid": "svc-bayern3", "multiplex_uuid": "mux-12265", "sid": 28006, "svcname": "BAYERN 3", "provider": "ARD", "dvb_servicetype": 2, "enabled": true, "created": 1700000000},
+    {"uuid": "svc-kika", "multiplex_uuid": "mux-11361", "sid": 11160, "svcname": "KiKA HD", "provider": "ZDFvision", "dvb_servicetype": 25, "enabled": true, "created": 1800000000},
+    {"uuid": "svc-epg", "multiplex_uuid": "mux-10773", "sid": 28700, "svcname": "EPG data", "provider": "ARD", "dvb_servicetype": 12, "enabled": true, "created": 1700000000}
+  ],
+  "channeltag/grid": [
+    {"uuid": "tag-haupt", "name": "Hauptsender", "enabled": true},
+    {"uuid": "tag-privat", "name": "Privat", "enabled": true},
+    {"uuid": "tag-radio", "name": "Radio Deutschland", "enabled": true},
+    {"uuid": "tag-hdtv", "name": "HDTV", "enabled": false}
+  ],
+  "channel/grid": [
+    {"uuid": "ch-erste", "name": "Das Erste", "number": 1, "enabled": true, "autoname": false, "tags": ["tag-haupt", "tag-hdtv"], "services": ["svc-erste"], "icon_public_url": "imagecache/1"},
+    {"uuid": "ch-zdf", "name": "ZDF", "number": 2, "enabled": true, "autoname": false, "tags": ["tag-haupt"], "services": ["svc-zdf", "svc-dfbtv"], "icon_public_url": "imagecache/2"},
+    {"uuid": "ch-br", "name": "BR Fernsehen Süd", "number": 3, "enabled": true, "autoname": false, "tags": ["tag-haupt"], "services": ["svc-br"], "icon_public_url": ""},
+    {"uuid": "ch-rtl", "name": "RTL Television", "number": 10, "enabled": true, "autoname": true, "tags": ["tag-privat"], "services": ["svc-rtl"], "icon_public_url": "imagecache/4"},
+    {"uuid": "ch-rtl2", "name": "RTLZWEI", "number": 10, "enabled": true, "autoname": true, "tags": ["tag-privat"], "services": ["svc-rtl2"], "icon_public_url": "imagecache/5"},
+    {"uuid": "ch-france24", "name": "France 24", "number": 60, "enabled": true, "autoname": true, "tags": [], "services": ["svc-france24"], "icon_public_url": "imagecache/6"},
+    {"uuid": "ch-bayern3", "name": "BAYERN 3", "number": "1001.1", "enabled": true, "autoname": true, "tags": ["tag-radio"], "services": ["svc-bayern3"], "icon_public_url": "imagecache/7"},
+    {"uuid": "ch-old", "name": "Alter Kanal", "number": 0, "enabled": false, "autoname": true, "tags": [], "services": [], "icon_public_url": ""}
+  ]
+}
