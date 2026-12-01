@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 spitzauer
 """Keep the tvheadend channel list in a CSV file.
 
 The CSV file is the master list: export the current channels, edit numbers,

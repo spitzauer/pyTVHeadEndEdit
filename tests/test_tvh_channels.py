@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 spitzauer
 """Tests for tvh_channels.py against recorded-style API data (no tvheadend needed).
 
 Run: python3 -m unittest discover -s tests

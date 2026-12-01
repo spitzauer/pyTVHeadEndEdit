@@ -127,3 +127,11 @@ Version 1 (2014–2015, tag `v1-legacy`) edited tvheadend's config files directl
 by name and provider. Since tvheadend 4.2 the services are stored inside binary mux files, so that
 approach no longer works. This version keeps the idea (the channel list as a spreadsheet, Enigma2
 output) and uses the API instead.
+
+
+License
+-------
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). The picon namespace computation in `tvh_channels.py` follows
+tvheadend's own code (`mpegts_service_channel_icon()` and `mpegts_picon_mux_isvalid()`), which is
+also licensed under the GPL v3.
