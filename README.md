@@ -46,6 +46,8 @@ Rows can be sorted and reordered freely; the column order does not matter either
 `SID:TSID:ONID:NS` in hex, for example `283D:3FB:1:C00000` for Das Erste HD on Astra 19.2°E. These
 are the same values as in picon file names (`1_0_19_283D_3FB_1_C00000_0_0_0.png`), computed the way
 tvheadend computes them. Unlike UUIDs and service names, the key survives rescans and reinstalls.
+A channel is identified by the key of its first service only. Further services are fallbacks and
+never match a row.
 
 
 Commands
@@ -55,7 +57,9 @@ Commands
 : Writes the server state as a list, enabled channels first, sorted by number. An existing file is
   kept as `FILE.<timestamp>.bak`. `--with-unmapped` adds TV and radio services that have no channel
   yet, as disabled rows without number. To create a channel, set `enabled` to `yes` and give it a
-  number.
+  number. Each programme appears only once, even when tvheadend knows a transponder twice (duplicate
+  muxes with slightly different frequencies, each repeating all services). A new channel then gets
+  the service tvheadend has seen most recently.
 
 `check [FILE]`
 : Reports channels that cannot work or are inconsistent:

@@ -182,6 +182,14 @@ class ExportTest(ToolTestCase):
         self.assertFalse(kika.number)
         self.assertNotIn("EPG data", [r.name for r in rows])
 
+    def test_with_unmapped_skips_duplicates_and_fallback_services(self) -> None:
+        """Duplicate muxes repeat every service with the same key; a channel's second service is
+        a fallback. Neither may show up as a separate row (it would clash with the channel)."""
+        names = [r.name for r in tc.read_csv(self.export("--with-unmapped"))]
+        self.assertEqual(names.count("KiKA HD"), 1)
+        self.assertEqual(names.count("ZDF HD"), 0)  # the ZDF channel already covers this key
+        self.assertNotIn("DFB.TV FREE", names)       # ZDF's fallback service
+
     def test_export_keeps_previous_file_and_notes(self) -> None:
         path = self.export()
         self.edit(path, {"283D:3FB:1:C00000": {"note": "Hauptprogramm"}})
@@ -239,6 +247,8 @@ class CheckTest(ToolTestCase):
         self.assertIn("WARNING channel 2 ZDF: 2 services (ZDF HD, DFB.TV FREE)", out)
         self.assertIn("WARNING channel 3 BR Fernsehen Süd: no logo", out)
         self.assertNotIn("Alter Kanal", out)  # disabled channels without a service are fine
+        self.assertIn("INFO    2 programme(s) exist as several services with the same key, "
+                      "usually duplicate muxes of one transponder (e.g. KiKA HD, ZDF HD)", out)
 
     def test_list_findings(self) -> None:
         path = self.export()
@@ -345,6 +355,17 @@ class PlanApplyTest(ToolTestCase):
         _, out = self.run_tool("plan", str(path))
         self.assertIn("Plan: 1 update(s)", out)
         self.assertIn("~ Erste Kopie (283D:3FB:1:C00000): enable", out)
+
+    def test_fallback_service_key_never_matches_its_channel(self) -> None:
+        """A row for ZDF's fallback service describes another programme: it creates a channel
+        for it and leaves ZDF alone."""
+        path = self.export()
+        with path.open("a", encoding="utf-8-sig") as f:
+            f.write("70;DFB.TV;;yes;2BA2:3F3:1:C00000;;;;;\n")
+        _, out = self.run_tool("plan", str(path))
+        self.assertIn("Plan: 0 update(s), 1 new channel(s)", out)
+        self.assertIn("+ channel 'DFB.TV' (2BA2:3F3:1:C00000, number 70)", out)
+        self.assertNotIn("~ ZDF", out)
 
     def test_unknown_and_ambiguous_keys_are_skipped(self) -> None:
         self.add_copy_of_das_erste()

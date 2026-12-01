@@ -151,6 +151,7 @@ class Service:
     service_type: int
     enabled: bool
     created: int
+    last_seen: int = 0
 
     @property
     def type_label(self) -> str:
@@ -195,12 +196,16 @@ class ServerState:
     def channel_tag_names(self, channel: Channel) -> list[str]:
         return [self.tags[u].name for u in channel.tag_uuids if u in self.tags]
 
-    def channels_by_key(self) -> dict[Key, list[Channel]]:
+    def channels_by_key(self, primary_only: bool = False) -> dict[Key, list[Channel]]:
+        """Channels per service key. With primary_only, a channel counts only under the key of its
+        first service, its programme; further services are fallbacks and never identify it."""
         result: dict[Key, list[Channel]] = {}
         for channel in self.channels.values():
-            for service in self.channel_services(channel):
-                if service.key is not None and channel not in result.setdefault(service.key, []):
-                    result[service.key].append(channel)
+            keys = ([self.channel_key(channel)] if primary_only
+                    else [s.key for s in self.channel_services(channel)])
+            for key in keys:
+                if key is not None and channel not in result.setdefault(key, []):
+                    result[key].append(channel)
         return result
 
     def services_by_key(self) -> dict[Key, list[Service]]:
@@ -209,6 +214,12 @@ class ServerState:
             if service.key is not None:
                 result.setdefault(service.key, []).append(service)
         return result
+
+    def best_service(self, key: Key) -> Service | None:
+        """The service for a key when tvheadend has several (duplicate muxes of one transponder):
+        enabled first, then the one tvheadend saw most recently."""
+        candidates = self.services_by_key().get(key, [])
+        return max(candidates, key=lambda s: (s.enabled, s.last_seen), default=None)
 
     def mapped_service_uuids(self) -> set[str]:
         return {u for c in self.channels.values() for u in c.service_uuids}
@@ -371,7 +382,8 @@ def load_state(api: Api) -> ServerState:
         services[s["uuid"]] = Service(
             uuid=s["uuid"], key=key, name=str(s.get("svcname") or ""),
             provider=str(s.get("provider") or ""), service_type=int(s.get("dvb_servicetype") or 0),
-            enabled=bool(s.get("enabled", True)), created=int(s.get("created") or 0))
+            enabled=bool(s.get("enabled", True)), created=int(s.get("created") or 0),
+            last_seen=int(s.get("last_seen") or 0))
 
     tags = {t["uuid"]: Tag(t["uuid"], str(t.get("name") or ""), bool(t.get("enabled", True)))
             for t in api.grid("channeltag/grid")}
@@ -482,7 +494,7 @@ def rows_to_csv(rows: Iterable[Row]) -> str:
 def state_rows(state: ServerState, with_unmapped: bool = False) -> list[Row]:
     """The server state as list rows: numbered enabled channels first, by number."""
     rows: list[Row] = []
-    shared = {k for k, channels in state.channels_by_key().items() if len(channels) > 1}
+    shared = {k for k, channels in state.channels_by_key(primary_only=True).items() if len(channels) > 1}
     for channel in state.channels.values():
         services = state.channel_services(channel)
         first = services[0] if services else None
@@ -494,9 +506,14 @@ def state_rows(state: ServerState, with_unmapped: bool = False) -> list[Row]:
                         type=first.type_label if first else "",
                         uuid=channel.uuid if key in shared else ""))
     if with_unmapped:
+        # One row per programme: tvheadend may know a transponder twice (duplicate muxes with
+        # slightly different frequencies), then each service exists twice with the same key.
         mapped = state.mapped_service_uuids()
-        for s in state.services.values():
-            if s.uuid not in mapped and s.enabled and s.key is not None and s.is_tv_or_radio:
+        listed = {s.key for c in state.channels.values() for s in state.channel_services(c) if s.key}
+        for s in sorted(state.services.values(), key=lambda s: -s.last_seen):
+            if (s.uuid not in mapped and s.enabled and s.key is not None and s.key not in listed
+                    and s.is_tv_or_radio):
+                listed.add(s.key)
                 rows.append(Row(line=0, number=Number(), name=s.name, tags=[], enabled=False, key=s.key,
                                 service=s.name, provider=s.provider, type=s.type_label))
     rows.sort(key=lambda r: (not r.enabled, not r.number, r.number, r.name.lower()))
@@ -547,6 +564,11 @@ def check(state: ServerState, rows: list[Row] | None = None, list_mtime: float |
     for key, channels in state.channels_by_key().items():
         if len(channels) > 1:
             add("warning", f"service {key} is mapped to {len(channels)} channels: {', '.join(c.name for c in channels)}")
+    duplicates = [services for services in state.services_by_key().values() if len(services) > 1]
+    if duplicates:
+        examples = ", ".join(sorted({services[0].name for services in duplicates})[:5])
+        add("info", f"{len(duplicates)} programme(s) exist as several services with the same key, "
+                    f"usually duplicate muxes of one transponder (e.g. {examples})")
     tag_names: dict[str, int] = {}
     for t in state.tags.values():
         tag_names[t.name] = tag_names.get(t.name, 0) + 1
@@ -604,8 +626,7 @@ class Plan:
 
 def make_plan(state: ServerState, rows: list[Row], disable_missing: bool = False) -> Plan:
     plan = Plan()
-    channels_by_key = state.channels_by_key()
-    services_by_key = state.services_by_key()
+    channels_by_key = state.channels_by_key(primary_only=True)
 
     def want_tag(name: str) -> None:
         if state.tag_uuid(name) is None and name not in plan.new_tags:
@@ -625,12 +646,12 @@ def make_plan(state: ServerState, rows: list[Row], disable_missing: bool = False
                                                   f"{len(channels)} channels and the uuid column is empty, skipped"))
             continue
         if not channels:
-            services = services_by_key.get(r.key, [])
-            if not services:
+            service = state.best_service(r.key)
+            if service is None:
                 plan.problems.append(Finding("warning", f"line {r.line} ({r.name}): service {r.key} "
                                                         "not found on the server, skipped"))
             elif r.enabled:
-                plan.creates.append((r, services[0]))
+                plan.creates.append((r, service))
                 for tag in r.tags:
                     want_tag(tag)
             continue
